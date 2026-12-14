@@ -10,7 +10,7 @@ on:
 jobs:
   build-ios:
     name: Unity iOS export
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -58,4 +58,4 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# Fresh trigger requested: rebuild from the repository ZIP.
+# macos-14 was retired by GitHub; use the supported macos-15 image.
