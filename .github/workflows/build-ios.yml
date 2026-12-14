@@ -36,6 +36,27 @@ jobs:
           echo "Unity project found at: $PROJECT_DIR"
           cat "$PROJECT_VERSION_FILE"
 
+      - name: Register official legacy Unity Hub cask
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew tap-new --no-git local/unity-legacy
+          TAP_DIR="$(brew --repository)/Library/Taps/local/homebrew-unity-legacy"
+          mkdir -p "$TAP_DIR/Casks"
+          cat > "$TAP_DIR/Casks/unity-hub@3.22.6.rb" <<'RUBY'
+          cask "unity-hub@3.22.6" do
+            version "3.22.6"
+            sha256 :no_check
+            url "https://public-cdn.cloud.unity3d.com/hub/prod/3.22.6/UnityHubSetup-3.22.6-arm64.dmg"
+            name "Unity Hub"
+            desc "Legacy Unity Hub 3.22.6 for Unity Editor installation"
+            homepage "https://unity.com/"
+            app "Unity Hub.app"
+          end
+          RUBY
+          brew trust --cask local/unity-legacy/unity-hub@3.22.6
+          brew info --cask local/unity-legacy/unity-hub@3.22.6
+
       - name: Build Xcode project with Unity
         uses: game-ci/unity-builder@v4
         env:
