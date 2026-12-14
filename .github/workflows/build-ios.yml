@@ -46,6 +46,38 @@ jobs:
             cp "$PROJECT_DIR/Packages/packages-lock.json" diagnostics/Packages/
           fi
 
+      - name: Patch Unity project compile blockers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          project = Path(os.environ["UNITY_PROJECT_PATH"])
+          manifest_path = project / "Packages" / "manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          dependencies = manifest.setdefault("dependencies", {})
+          for module in ("audio", "physics", "jsonserialize"):
+              dependencies[f"com.unity.modules.{module}"] = "1.0.0"
+          manifest_path.write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          world_path = project / "Assets" / "Scripts" / "IsometricStoreWorld.cs"
+          source = world_path.read_text(encoding="utf-8")
+          if "private void BuildWorldLabel(" not in source:
+              raise SystemExit("Expected BuildWorldLabel method is missing; refusing unsafe patch.")
+          calls = source.count("CreateWorldLabel(")
+          if calls == 0:
+              raise SystemExit("CreateWorldLabel typo not found; refusing unexpected source.")
+          source = source.replace("CreateWorldLabel(", "BuildWorldLabel(")
+          world_path.write_text(source, encoding="utf-8")
+          print(f"Enabled Audio, Physics and JSON modules; corrected {calls} label calls.")
+          PY
+
       - name: Register official legacy Unity Hub cask
         shell: bash
         run: |
