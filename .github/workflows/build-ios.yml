@@ -57,3 +57,5 @@ jobs:
           path: Build
           if-no-files-found: error
           retention-days: 14
+
+# Fresh trigger requested: rebuild from the repository ZIP.
