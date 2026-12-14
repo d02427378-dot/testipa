@@ -1,0 +1,45 @@
+name: Inspect MarcheMerveille source
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-unity-source.yml"
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Unity source diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extracted diagnostics
+          ZIP_FILE="$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)"
+          test -n "$ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted
+          PROJECT_VERSION_FILE="$(find extracted -name ProjectVersion.txt -print -quit)"
+          test -n "$PROJECT_VERSION_FILE"
+          PROJECT_DIR="$(dirname "$(dirname "$PROJECT_VERSION_FILE")")"
+          mkdir -p diagnostics/Assets/Scripts diagnostics/Packages diagnostics/ProjectSettings
+          cp "$PROJECT_DIR"/Assets/Scripts/*.cs diagnostics/Assets/Scripts/
+          cp "$PROJECT_DIR"/Packages/manifest.json diagnostics/Packages/
+          if [ -f "$PROJECT_DIR/Packages/packages-lock.json" ]; then
+            cp "$PROJECT_DIR/Packages/packages-lock.json" diagnostics/Packages/
+          fi
+          if [ -d "$PROJECT_DIR/Assets" ]; then
+            find "$PROJECT_DIR/Assets" -name '*.asmdef' -exec cp --parents {} diagnostics/ \;
+          fi
+          cp "$PROJECT_DIR/ProjectSettings/ProjectVersion.txt" diagnostics/ProjectSettings/
+          echo "Captured source from $PROJECT_DIR"
+
+      - name: Upload source inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarcheMerveille-source-inspection
+          path: diagnostics
+          if-no-files-found: error
+          retention-days: 7
