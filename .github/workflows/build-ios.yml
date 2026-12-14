@@ -46,6 +46,7 @@ jobs:
           projectPath: ${{ env.UNITY_PROJECT_PATH }}
           targetPlatform: iOS
           unityVersion: 2022.3.62f1
+          unityHubVersionOnMac: 3.22.6
           buildName: MarcheMerveille
           buildsPath: Build
           allowDirtyBuild: true
@@ -57,5 +58,3 @@ jobs:
           path: Build
           if-no-files-found: error
           retention-days: 14
-
-# macos-14 was retired by GitHub; use the supported macos-15 image.
