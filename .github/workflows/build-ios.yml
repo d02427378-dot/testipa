@@ -26,7 +26,7 @@ jobs:
           fi
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
-          PROJECT_DIR="$(find extracted -name ProjectVersion.txt -printf '%h\n' | head -n 1)"
+          PROJECT_DIR="$(find extracted -name ProjectVersion.txt -print -quit | xargs dirname)"
           if [ -z "$PROJECT_DIR" ]; then
             echo "Unity project not found: ProjectSettings/ProjectVersion.txt is missing."
             exit 1
