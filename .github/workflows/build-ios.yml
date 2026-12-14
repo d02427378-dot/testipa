@@ -21,10 +21,10 @@ jobs:
           set -euo pipefail
           ZIP_FILE="$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)"
           if [ -z "$ZIP_FILE" ]; then
-            echo "No Unity source ZIP found. Upload MarcheMerveille-Android-Unity-Source.zip to the repository root."
+            echo "No Unity source ZIP found."
             exit 1
           fi
-          mkdir -p extracted
+          mkdir -p extracted diagnostics
           unzip -q "$ZIP_FILE" -d extracted
           PROJECT_VERSION_FILE="$(find extracted -name ProjectVersion.txt -print -quit)"
           if [ -z "$PROJECT_VERSION_FILE" ]; then
@@ -35,6 +35,16 @@ jobs:
           echo "UNITY_PROJECT_PATH=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Unity project found at: $PROJECT_DIR"
           cat "$PROJECT_VERSION_FILE"
+          mkdir -p diagnostics/Assets/Scripts diagnostics/Packages
+          cp "$PROJECT_DIR/Assets/Scripts/GameController.cs" diagnostics/Assets/Scripts/
+          cp "$PROJECT_DIR/Assets/Scripts/IsometricStoreWorld.cs" diagnostics/Assets/Scripts/
+          cp "$PROJECT_DIR/Packages/manifest.json" diagnostics/Packages/
+          if [ -d "$PROJECT_DIR/Assets" ]; then
+            find "$PROJECT_DIR/Assets" -name '*.asmdef' -exec cp --parents {} diagnostics/ \;
+          fi
+          if [ -f "$PROJECT_DIR/Packages/packages-lock.json" ]; then
+            cp "$PROJECT_DIR/Packages/packages-lock.json" diagnostics/Packages/
+          fi
 
       - name: Register official legacy Unity Hub cask
         shell: bash
@@ -73,9 +83,19 @@ jobs:
           allowDirtyBuild: true
 
       - name: Upload generated Xcode project
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MarcheMerveille-iOS-Xcode
           path: Build
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload source diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarcheMerveille-source-diagnostics
+          path: diagnostics
+          if-no-files-found: warn
+          retention-days: 7
