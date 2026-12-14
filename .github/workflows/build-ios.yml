@@ -163,6 +163,31 @@ jobs:
           buildsPath: Build
           allowDirtyBuild: true
 
+      - name: Build unsigned IPA package
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE_PROJECT="$(find Build -name Unity-iPhone.xcodeproj -type d -print -quit)"
+          if [ -z "$XCODE_PROJECT" ]; then echo "Unity-iPhone.xcodeproj not found"; exit 1; fi
+          PROJECT_DIR="$(dirname "$XCODE_PROJECT")"
+          xcodebuild -project "$XCODE_PROJECT" -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/MarcheMerveilleDerived" CODE_SIGNING_ALLOWED=NO build
+          APP_PATH="$(find "$RUNNER_TEMP/MarcheMerveilleDerived/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -type d -print -quit)"
+          if [ -z "$APP_PATH" ]; then echo "iOS .app build output not found"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/MarcheMerveille-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/MarcheMerveille-unsigned.ipa"
+
+      - name: Upload unsigned IPA package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarcheMerveille-IPA-UNSIGNED
+          path: MarcheMerveille-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload generated Xcode project
         if: success()
         uses: actions/upload-artifact@v4
