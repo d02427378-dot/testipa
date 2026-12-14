@@ -1,0 +1,55 @@
+name: Build MarcheMerveille for iOS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "**.zip"
+      - ".github/workflows/build-ios.yml"
+
+jobs:
+  build-ios:
+    name: Unity iOS export
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate and extract Unity source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No Unity source ZIP found. Upload MarcheMerveille-Android-Unity-Source.zip to the repository root."
+            exit 1
+          fi
+          mkdir -p extracted
+          unzip -q "$ZIP_FILE" -d extracted
+          PROJECT_DIR="$(find extracted -name ProjectVersion.txt -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Unity project not found: ProjectSettings/ProjectVersion.txt is missing."
+            exit 1
+          fi
+          echo "UNITY_PROJECT_PATH=$PROJECT_DIR" >> "$GITHUB_ENV"
+          cat "$PROJECT_DIR/ProjectSettings/ProjectVersion.txt"
+
+      - name: Build Xcode project with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: ${{ env.UNITY_PROJECT_PATH }}
+          targetPlatform: iOS
+          unityVersion: 2022.3.62f1
+          buildName: MarcheMerveille
+          buildsPath: Build
+          allowDirtyBuild: true
+
+      - name: Upload generated Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarcheMerveille-iOS-Xcode
+          path: Build
+          if-no-files-found: error
+          retention-days: 14
