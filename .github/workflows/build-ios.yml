@@ -26,18 +26,22 @@ jobs:
           fi
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
-          PROJECT_DIR="$(find extracted -name ProjectVersion.txt -print -quit | xargs dirname)"
-          if [ -z "$PROJECT_DIR" ]; then
+          PROJECT_VERSION_FILE="$(find extracted -name ProjectVersion.txt -print -quit)"
+          if [ -z "$PROJECT_VERSION_FILE" ]; then
             echo "Unity project not found: ProjectSettings/ProjectVersion.txt is missing."
             exit 1
           fi
+          PROJECT_DIR="$(dirname "$(dirname "$PROJECT_VERSION_FILE")")"
           echo "UNITY_PROJECT_PATH=$PROJECT_DIR" >> "$GITHUB_ENV"
-          cat "$PROJECT_DIR/ProjectSettings/ProjectVersion.txt"
+          echo "Unity project found at: $PROJECT_DIR"
+          cat "$PROJECT_VERSION_FILE"
 
       - name: Build Xcode project with Unity
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: ${{ env.UNITY_PROJECT_PATH }}
           targetPlatform: iOS
